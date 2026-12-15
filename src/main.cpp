@@ -57,11 +57,15 @@ uint32_t animationFrame=0;
 uint32_t lastAttempt=0, lastSuccess=0, lastDraw=0;
 constexpr uint32_t PERIOD=600000, RETRY=60000;
 
-String cityClock(){
+struct CityDateTime {String clock,date;};
+CityDateTime cityDateTime(){
   time_t now=time(nullptr);
-  if(!hasCityTimezone||now<1700000000)return "--:--";
+  if(!hasCityTimezone||now<1700000000)return {"--:--","--/--/----"};
   now+=cityUtcOffset;struct tm local;gmtime_r(&now,&local);
-  char clock[6];strftime(clock,sizeof(clock),"%H:%M",&local);return String(clock);
+  char clock[6],date[11];
+  strftime(clock,sizeof(clock),"%H:%M",&local);
+  strftime(date,sizeof(date),"%d/%m/%Y",&local);
+  return {String(clock),String(date)};
 }
 
 String description(int c){
@@ -146,16 +150,16 @@ void metric(int x,const String &label,const String &value,uint16_t accent){
   canvas.fillRoundRect(x+1,125,3,18,1,accent);
   text(x+9,123,label,1,accent);text(x+9,136,value,1,lightTheme?rgb(15,35,62):0xFFFF);
 }
-void renderScene(const String &message,const String &clock){
+void renderScene(const String &message,const CityDateTime &local){
   lightTheme=hasWeather&&isDay&&message.isEmpty();
   uint16_t ink=lightTheme?rgb(14,38,66):0xFFFF;
   uint16_t blue=lightTheme?rgb(0,81,138):0x7DFF;
   spaceBackground();
   canvas.fillRoundRect(7,6,63,15,4,0x4814);text(20,10,"ORBITA",1,0xF9BF);
-  text(80,10,hasWeather?(isDay?"GIORNO":"NOTTE"):"METEO",1,blue);
-  canvas.fillCircle(196,15,3,WiFi.status()==WL_CONNECTED?0x07F0:0xFD60);
+  text(79,9,local.date,2,ink);
+  canvas.fillCircle(74,15,2,WiFi.status()==WL_CONNECTED?0x07F0:0xFD60);
   canvas.fillRoundRect(207,2,106,29,5,lightTheme?rgb(245,251,255):rgb(10,22,44));
-  canvas.drawRoundRect(207,2,106,29,5,blue);text(215,5,clock,3,ink);
+  canvas.drawRoundRect(207,2,106,29,5,blue);text(215,5,local.clock,3,ink);
   canvas.drawFastHLine(9,32,302,lightTheme?rgb(109,158,195):0x5A5F);
   if(message.length()){
     canvas.fillRoundRect(8,34,304,116,10,rgb(14,22,57));canvas.drawRoundRect(8,34,304,116,10,0x735F);
@@ -187,12 +191,12 @@ void renderScene(const String &message,const String &clock){
 void draw(const String &message=""){
   static String previous;
   animationFrame=message.isEmpty()?millis()/200:0;
-  String clock=cityClock();
-  String state=message+"|"+city+"|"+dataTime+"|"+lastError+"|"+String(hasWeather)+"|"+String(isDay)+"|"+String(code)+"|"+String(animationFrame)+"|"+clock+"|"+String(WiFi.status());
+  CityDateTime local=cityDateTime();
+  String state=message+"|"+city+"|"+dataTime+"|"+lastError+"|"+String(hasWeather)+"|"+String(isDay)+"|"+String(code)+"|"+String(animationFrame)+"|"+local.clock+"|"+local.date+"|"+String(WiFi.status());
   if(state==previous)return;previous=state;
   // The scene and clock are frozen across all stripes to avoid tearing.
   for(int y=0;y<170;y+=StripeCanvas::STRIPE_HEIGHT){
-    canvas.origin=y;renderScene(message,clock);
+    canvas.origin=y;renderScene(message,local);
     lcd.drawRGBBitmap(0,y,canvas.pixels,320,min(StripeCanvas::STRIPE_HEIGHT,170-y));
     yield();
   }
