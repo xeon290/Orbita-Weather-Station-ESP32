@@ -179,9 +179,10 @@ void renderScene(const String &message,const String &clock){
     metric(111,"VENTO",hasWeather?String(wind,0)+" km/h":"-- km/h",lightTheme?rgb(137,43,153):0xF9BF);
     metric(214,"PRESSIONE",hasWeather?String(pressure,0)+" hPa":"-- hPa",lightTheme?rgb(143,84,0):0xFEA0);
   }
-  text(9,158,WiFi.status()==WL_CONNECTED?"WEB "+WiFi.localIP().toString():"Wi-Fi non connesso",1,blue);
   bool stale=hasWeather&&(WiFi.status()!=WL_CONNECTED||lastError.length()||millis()-lastSuccess>PERIOD*2);
-  text(205,158,stale?"DATI VECCHI":lastError.length()?"ERRORE API":hasWeather?dataTime.substring(11,16)+" METEO":"SETUP",1,stale||lastError.length()?(lightTheme?rgb(159,57,0):0xFD60):(lightTheme?rgb(0,93,65):0x07F0));
+  text(9,158,stale?"DATI VECCHI":lastError.length()?"ERRORE API":WiFi.status()==WL_CONNECTED?"WEB "+WiFi.localIP().toString():"Wi-Fi non connesso",1,stale||lastError.length()?(lightTheme?rgb(159,57,0):0xFD60):blue);
+  const String signature="Nemanja Cvetkovic";
+  text(320-8-signature.length()*6,158,signature,1,ink);
 }
 void draw(const String &message=""){
   static String previous;
