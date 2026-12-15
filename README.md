@@ -35,10 +35,13 @@ PlatformIO scarica piattaforma e librerie dichiarate in `platformio.ini`. Il car
 
 - Tema automatico sul display e sul web: chiaro di giorno, scuro di notte, secondo il campo `is_day` di Open-Meteo per la città selezionata. Non dipende dall'orario o dal fuso del telefono.
 - Sfondi diversi per sereno, parzialmente nuvoloso, nuvoloso, nebbia, pioggia, neve e temporale. Di notte il sereno mostra luna e stelle; il nuvoloso mostra nuvole su cielo scuro. Di giorno i testi diventano scuri per mantenere il contrasto.
+- Sfondi animati: nuvole in movimento, pioggia e neve che cadono, nebbia che scorre, raggi solari e stelle con variazioni di luminosità. Il display aggiorna la grafica fino a 5 volte al secondo con un buffer a fasce da circa 10 KB. Durante le richieste HTTPS sincrone l'animazione può fermarsi per alcuni secondi.
+- Orologio grande `HH:MM` sul display e `HH:MM:SS` sul web, sincronizzato via NTP e corretto con il fuso della città fornito dall'API. Prima di conoscere ora e fuso mostra trattini. Il web mantiene l'orologio in movimento tra un aggiornamento e l'altro e rispetta la preferenza di movimento ridotto per gli sfondi.
+- Il simbolo °C è più grande e si posiziona subito dopo il valore misurando la larghezza del testo; temperature negative e valori più larghi vengono adattati allo spazio disponibile.
 - Il tema si aggiorna insieme ai dati ogni 10 minuti; senza nuovi dati mantiene l'ultimo tema disponibile e segnala i dati non aggiornati.
 - Temperatura in °C, umidità in %, vento in km/h, pressione al livello del mare in hPa e descrizione meteo.
 - Aggiornamento automatico ogni 10 minuti; nuovo tentativo dopo 1 minuto in caso di errore.
-- La data mostrata è quella del dato meteo nell'ora locale della città, non un orologio che avanza ogni secondo.
+- L'ora accanto alla scritta METEO è quella dell'ultimo dato ricevuto. È distinta dall'orologio corrente in evidenza; nella pagina web è indicata anche la data corrente della città.
 - I dati precedenti rimangono visibili con avviso se la rete o il servizio non risponde; cambiando città, i dati della città precedente vengono rimossi.
 - La scelta della città non avvia una connessione dal telefono alle API: richieste e verifica HTTPS vengono effettuate dall'ESP32.
 - HTTPS verifica il certificato tramite ISRG Root X1. È richiesta la sincronizzazione NTP dell'ora. Il certificato pubblico è in `include/root_ca.h`; se il fornitore cambia autorità di certificazione, potrebbe essere necessario aggiornarlo.
