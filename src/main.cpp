@@ -12,6 +12,7 @@
 #include <Fonts/FreeSansBold24pt7b.h>
 #include <Fonts/FreeSansBold18pt7b.h>
 #include <time.h>
+#include "buzzer.h"
 #include "root_ca.h"
 #include "web_ui.h"
 
@@ -221,6 +222,7 @@ void fetchWeather(){
   if(!c["is_day"].is<int>()||(c["is_day"].as<int>()!=0&&c["is_day"].as<int>()!=1)){lastError="Dati giorno/notte mancanti";return;}
   if(!doc["utc_offset_seconds"].is<int>()){lastError="Fuso orario della citta mancante";return;}
   cityUtcOffset=doc["utc_offset_seconds"].as<int>();hasCityTimezone=true;
+  buzzer::setOffset(cityUtcOffset);
   isDay=c["is_day"].as<int>()==1;
   temperature=c["temperature_2m"];humidity=c["relative_humidity_2m"];wind=c["wind_speed_10m"];pressure=c["pressure_msl"];code=c["weather_code"];dataTime=c["time"].as<String>();
   hasWeather=true;lastSuccess=millis();lastError="";
@@ -234,6 +236,7 @@ void portal(){
 }
 void setup(){
   Serial.begin(115200);pinMode(0,INPUT_PULLUP);pinMode(32,OUTPUT);digitalWrite(32,HIGH);
+  buzzer::begin();
   SPI.begin(18,-1,23,15);lcd.init(170,320);lcd.setRotation(1);canvas.setTextWrap(false);
   prefs.begin("orbita",false);city=prefs.getString("city","");latitude=prefs.getDouble("lat",0);longitude=prefs.getDouble("lon",0);hasCity=city.length()>0;
   draw("AVVIO / WI-FI");WiFi.mode(WIFI_STA);WiFi.setAutoReconnect(true);
@@ -247,7 +250,12 @@ void setup(){
     String name=server.arg("name"),a=server.arg("lat"),b=server.arg("lon");char *endA,*endB;
     double lat=strtod(a.c_str(),&endA),lon=strtod(b.c_str(),&endB);name.trim();
     if(name.isEmpty()||name.length()>200||a.isEmpty()||b.isEmpty()||*endA||*endB||!isfinite(lat)||!isfinite(lon)||lat< -90||lat>90||lon< -180||lon>180){error(400,"Localita non valida");return;}
-    city=name;latitude=lat;longitude=lon;hasCity=true;hasWeather=false;hasCityTimezone=false;lastError="";prefs.putString("city",city);prefs.putDouble("lat",latitude);prefs.putDouble("lon",longitude);requestWeather=true;JsonDocument d;d["ok"]=true;sendJson(200,d);
+    city=name;latitude=lat;longitude=lon;hasCity=true;hasWeather=false;hasCityTimezone=false;buzzer::setOffset(buzzer::NO_ZONE);lastError="";prefs.putString("city",city);prefs.putDouble("lat",latitude);prefs.putDouble("lon",longitude);requestWeather=true;JsonDocument d;d["ok"]=true;sendJson(200,d);
+  });
+  server.on("/api/buzzer/test",HTTP_POST,[]{
+    if(!buzzer::ready){error(503,"Buzzer non disponibile");return;}
+    if(!buzzer::requestTest()){error(409,"Buzzer occupato, riprova tra poco");return;}
+    JsonDocument d;d["ok"]=true;sendJson(202,d);
   });
   server.on("/api/wifi",HTTP_POST,[]{JsonDocument d;d["ok"]=true;sendJson(200,d);requestWifi=true;});
   server.onNotFound([]{error(404,"Pagina non trovata");});server.begin();requestWeather=hasCity;draw();

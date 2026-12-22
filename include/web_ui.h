@@ -23,6 +23,12 @@ html[data-phase="day"] h1{background:none;color:#153657}html[data-phase="day"] .
 </style><div class="sky-art" aria-hidden="true"><div class="celestial"></div><div class="clouds"></div><div class="precip"></div></div><main><header><small class="tag">ORBITA / WEATHER STATION</small><h1>Il meteo, dalla tua orbita.</h1><p class="muted">Dati online · ESP32 · Controllo locale</p></header>
 <section class="panel"><div class="weather-top"><div><small>LOCALITÀ SELEZIONATA</small><h2 id="city">Scegli una città</h2></div><div class="clock-box"><small>DATA E ORA LOCALE</small><div class="clock-row"><time id="liveClock" aria-label="Ora della città selezionata">--:--:--</time><span id="clockDate" aria-label="Data della città selezionata">--/--/----</span></div></div></div><div id="temp"><span id="tempValue">—</span><span class="temp-unit">°C</span></div><p id="condition">In attesa di dati</p><div class="grid"><div class="metric">Umidità<strong id="humidity">—</strong></div><div class="metric">Vento<strong id="wind">—</strong></div><div class="metric">Pressione al mare<strong id="pressure">—</strong></div></div><p id="updated" class="muted"></p></section>
 <section class="panel"><h2>Destinazione meteo</h2><form id="search"><input id="query" aria-label="Città" placeholder="Cerca città, es. Roma" minlength="2" maxlength="80" required><button>Cerca</button></form><div id="results"></div><p id="message" role="status" aria-live="polite"></p></section>
+<section class="panel">
+<h2>Segnale orario</h2>
+<p class="muted">Un bip di 500 ms a ogni ora. A mezzogiorno e a mezzanotte, due bip di un secondo ciascuno. Vale l’ora della città selezionata.</p>
+<button type="button" id="buzzerTest">Test buzzer</button>
+<span id="buzzerStatus" role="status" aria-live="polite"></span>
+</section>
 <section class="panel"><h2>Connessione Wi-Fi</h2><p id="network"></p><p class="muted">Apri la configurazione, poi collegati alla rete <b>Orbita-Setup</b> con password <b>MeteoSetup32</b>. Apri <b>http://192.168.4.1</b>, scegli la rete e inserisci la sua password. Hai 3 minuti; se annulli, resta salvata la rete precedente.</p><button id="wifi">Scegli o cambia rete Wi-Fi</button></section>
 <footer>Stime meteorologiche, non misure di sensori locali. Dati: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · Località: GeoNames. Aggiornamento ogni 10 minuti.<div style="text-align:right;margin-top:12px;font-size:14px;font-weight:650">Nemanja Cvetkovic</div></footer></main>
 <script>
@@ -34,6 +40,17 @@ function syncClock(clock){clockAnchor=clock&&Number.isFinite(clock.unix)&&Number
 function updateClock(){if(!clockAnchor){el('liveClock').textContent='--:--:--';el('clockDate').textContent='--/--/----';return}const iso=new Date((clockAnchor.unix+clockAnchor.offset)*1000+performance.now()-clockAnchor.at).toISOString();el('liveClock').textContent=iso.slice(11,19);el('clockDate').textContent=iso.slice(0,10).split('-').reverse().join('/')}
 async function refresh(){try{const d=await api('/api/status');applyWeatherTheme(d.weather);syncClock(d.clock);el('city').textContent=d.city||'Scegli una città';el('network').textContent=d.connected?'Rete: '+d.ssid+' · IP: '+d.ip:'Wi-Fi scollegato';el('tempValue').textContent=d.weather?d.weather.temperature.toFixed(1):'—';for(const [id,key,unit] of [['humidity','humidity',' %'],['wind','wind',' km/h'],['pressure','pressure',' hPa']])el(id).textContent=d.weather?d.weather[key]+unit:'—';el('condition').textContent=d.weather?d.weather.description+' · '+(d.weather.is_day?'Giorno':'Notte'):'In attesa di dati';el('updated').textContent=d.weather?'Dati del '+d.weather.time.replace('T',' ')+' (ora della città)'+(d.stale?' · DATI NON AGGIORNATI':''):'';el('message').textContent=d.error||''}catch(e){el('message').textContent='Scheda non raggiungibile. Controlla la rete Wi-Fi.'}}
 el('search').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;el('results').replaceChildren();el('message').textContent='Ricerca…';try{const d=await api('/api/search?q='+encodeURIComponent(el('query').value));for(const c of d.results||[]){const b=document.createElement('button');const name=[c.name,c.admin1,c.country].filter(Boolean).join(', ');b.textContent=name;b.onclick=async()=>{b.disabled=true;try{await api('/api/city',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({name,lat:c.latitude,lon:c.longitude})});el('results').replaceChildren();await refresh()}catch(e){el('message').textContent=e.message}finally{b.disabled=false}};el('results').append(b)}el('message').textContent=d.results?.length?'Seleziona la località corretta.':'Nessuna città trovata.'}catch(e){el('message').textContent=e.message}finally{button.disabled=false}};
+el('buzzerTest').onclick=async()=>{
+  const button=el('buzzerTest'),status=el('buzzerStatus');
+  button.disabled=true;
+  status.textContent='Invio in corso…';
+  try{
+    await api('/api/buzzer/test',{method:'POST'});
+    status.textContent='Test avviato (500 ms).';
+    await new Promise(resolve=>setTimeout(resolve,500));
+  }catch(e){status.textContent=e.message}
+  finally{button.disabled=false}
+};
 el('wifi').onclick=async()=>{if(!confirm('Aprire la configurazione Wi-Fi? Questa pagina sarà temporaneamente scollegata.'))return;try{await api('/api/wifi',{method:'POST'});el('message').textContent='Collegati a Orbita-Setup e apri http://192.168.4.1. Dopo il salvataggio, torna sulla rete scelta e usa il nuovo IP mostrato sul display.'}catch(e){el('message').textContent=e.message}};
 refresh();setInterval(refresh,15000);setInterval(updateClock,1000);
 </script></html>)HTML";

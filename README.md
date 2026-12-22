@@ -13,6 +13,14 @@ Firmware per ESP32-WROOM-32 con schermo ST7789 da 170×320 pixel. Nessun sensore
 
 Città, coordinate e credenziali Wi-Fi restano nella memoria della scheda anche dopo lo spegnimento. Non serve inserire password nel sorgente, né una chiave API per l'uso personale non commerciale previsto dalle API pubbliche.
 
+## Segnale orario
+
+Il buzzer attivo su **D33 (GPIO 33)** suona quando il segnale è alto. Per un modulo con logica invertita, imposta `ON_LEVEL` su `LOW` in `include/buzzer.h`.
+
+Dopo la sincronizzazione NTP e la ricezione del fuso orario della città, a ogni ora esatta viene emesso un bip di 500 ms. Alle 12:00 e alle 00:00 il segnale è sostituito da due bip di un secondo ciascuno con una pausa di 250 ms. Il cambio di città non genera un bip.
+
+Premi **Test buzzer** nella dashboard per un bip di 500 ms, anche prima di scegliere la città. La pagina conferma l’invio del comando. Per verificare il suono occorre ascoltare la scheda.
+
 ## Cambiare rete dal web server
 
 Premi **Scegli o cambia rete Wi-Fi** nella dashboard. La pagina meteo viene sospesa per aprire il portale di configurazione. Collegati di nuovo a **Orbita-Setup** e apri **http://192.168.4.1** per scegliere una rete e la password. Torna poi sulla rete scelta e usa il nuovo indirizzo mostrato sul display.
