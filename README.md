@@ -1,5 +1,9 @@
 # ORBITA — Meteo Internet per ESP32 ideaspark 1,9″
 
+**Nemanja Cvetkovic** · [Guida alla configurazione / Setup guide (PDF)](docs/Orbita-Guida.pdf)
+
+Italiano · pagine 1–5 | English · pages 6–10
+
 Firmware per ESP32-WROOM-32 con schermo ST7789 da 170×320 pixel. Nessun sensore aggiuntivo: i dati arrivano da Open-Meteo. Dashboard web e display hanno un tema spaziale con stelle, sfumature viola, accenti ciano, fucsia e oro. Il display include temperatura con font grande e icone per le condizioni meteo.
 
 ## Primo avvio
