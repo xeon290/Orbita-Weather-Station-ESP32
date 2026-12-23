@@ -80,7 +80,23 @@ void text(int x,int y,const String &s,int size=1,uint16_t color=0xBFFF){
   canvas.setCursor(x,y);canvas.setTextSize(size);canvas.setTextColor(color);canvas.print(s);
 }
 // Built-in font is ASCII; web UI retains full Unicode city names.
-String displayName(String s){String out;for(size_t i=0;i<s.length()&&out.length()<27;i++){uint8_t c=s[i];if(c>=32&&c<127)out+=(char)c;else if((c&0xC0)!=0x80)out+='?';}return out;}
+constexpr int DATE_SIZE=2;
+constexpr int LETTER_WIDTH=6*DATE_SIZE;
+String displayName(const String &location){
+  // Leave the region and country in the web UI. Keep clear of the weather icon.
+  constexpr int maxChars=(235-11)/LETTER_WIDTH;
+  String name;
+  for(size_t i=0;i<location.length() && location[i]!=',';i++){
+    uint8_t c=location[i];
+    if(c>=32 && c<127)name+=(char)c;
+    else if((c&0xC0)!=0x80)name+='?';
+  }
+  if(name.length()<=maxChars)return name;
+  // Scroll long names one character at a time, pausing at both ends.
+  int excess=int(name.length())-maxChars;
+  int start=constrain(int((animationFrame/2)%(excess+9))-4,0,excess);
+  return name.substring(start,start+maxChars);
+}
 uint16_t rgb(int r,int g,int b){return lcd.color565(r,g,b);}
 const char *weatherScene(int c){
   if(c==0)return "clear";
@@ -145,11 +161,22 @@ void weatherIcon(int x,int y,int c){
   else if(c>=51){for(int i=0;i<3;i++){int dx=x-17+i*18;if(c>=71&&c<=77||c==85||c==86){canvas.drawLine(dx-3,y+34,dx+3,y+40,0xFFFF);canvas.drawLine(dx+3,y+34,dx-3,y+40,0xFFFF);}else{canvas.drawLine(dx+3,y+31,dx-1,y+40,0x07FF);canvas.drawLine(dx+4,y+31,dx,y+40,0x07FF);}}}
   else if(c==45||c==48){canvas.drawFastHLine(x-26,y+32,48,0x7DFF);canvas.drawFastHLine(x-16,y+38,45,0xAD7F);}
 }
-void metric(int x,const String &label,const String &value,uint16_t accent){
-  canvas.fillRoundRect(x,119,98,31,6,lightTheme?rgb(241,249,255):rgb(13,25,53));
-  canvas.drawRoundRect(x,119,98,31,6,lightTheme?rgb(157,185,208):rgb(48,57,104));
-  canvas.fillRoundRect(x+1,125,3,18,1,accent);
-  text(x+9,123,label,1,accent);text(x+9,136,value,1,lightTheme?rgb(15,35,62):0xFFFF);
+void metric(int x,int width,const String &label,const String &value,const String &unit,uint16_t accent){
+  canvas.fillRoundRect(x,109,width,42,5,lightTheme?rgb(241,249,255):rgb(13,25,53));
+  canvas.drawRoundRect(x,109,width,42,5,lightTheme?rgb(157,185,208):rgb(48,57,104));
+  text(x+(width-int(label.length())*LETTER_WIDTH)/2+1,111,label,DATE_SIZE,accent);
+  // Keep the numbers as tall as the clock. Narrow only unusually long values.
+  constexpr int gap=4;
+  const int unitWidth=int(unit.length())*LETTER_WIDTH-DATE_SIZE;
+  const int scaleX=constrain((width-6-unitWidth-gap)/(6*int(value.length())-1),1,3);
+  const int numberWidth=(6*int(value.length())-1)*scaleX;
+  const int left=x+(width-numberWidth-gap-unitWidth)/2;
+  const uint16_t ink=lightTheme?rgb(15,35,62):0xFFFF;
+  canvas.setTextColor(ink);
+  canvas.setTextSize(scaleX,3);
+  canvas.setCursor(left,127);
+  canvas.print(value);
+  text(left+numberWidth+gap,134,unit,DATE_SIZE,ink);
 }
 void renderScene(const String &message,const CityDateTime &local){
   lightTheme=hasWeather&&isDay&&message.isEmpty();
@@ -157,7 +184,7 @@ void renderScene(const String &message,const CityDateTime &local){
   uint16_t blue=lightTheme?rgb(0,81,138):0x7DFF;
   spaceBackground();
   canvas.fillRoundRect(7,6,63,15,4,0x4814);text(20,10,"ORBITA",1,0xF9BF);
-  text(79,9,local.date,2,ink);
+  text(79,9,local.date,DATE_SIZE,ink);
   canvas.fillCircle(74,15,2,WiFi.status()==WL_CONNECTED?0x07F0:0xFD60);
   canvas.fillRoundRect(207,2,106,29,5,lightTheme?rgb(245,251,255):rgb(10,22,44));
   canvas.drawRoundRect(207,2,106,29,5,blue);text(215,5,local.clock,3,ink);
@@ -168,26 +195,37 @@ void renderScene(const String &message,const CityDateTime &local){
     text(18,96,"Password: MeteoSetup32",1,0xFEA0);text(18,124,"Apri http://192.168.4.1",1,0x07FF);
   }
   else {
-    text(11,37,hasCity?displayName(city):"Scegli la citta dal web",1,ink);
+    text(11,35,hasCity?displayName(city):"Scegli una citta",DATE_SIZE,ink);
     String value=hasWeather?String(temperature,1):"--.-";
+    constexpr int temperatureBaseline=89;
     int16_t bx,by;uint16_t bw,bh;
     canvas.setFont(&FreeSansBold24pt7b);canvas.setTextSize(1);
-    canvas.getTextBounds(value,0,93,&bx,&by,&bw,&bh);
-    if(bw+49>210){canvas.setFont(&FreeSansBold18pt7b);canvas.getTextBounds(value,0,93,&bx,&by,&bw,&bh);}
-    canvas.setTextColor(ink);canvas.setCursor(9-bx,93);canvas.print(value);
+    canvas.getTextBounds(value,0,temperatureBaseline,&bx,&by,&bw,&bh);
+    if(bw+49>210){canvas.setFont(&FreeSansBold18pt7b);canvas.getTextBounds(value,0,temperatureBaseline,&bx,&by,&bw,&bh);}
+    canvas.setTextColor(ink);canvas.setCursor(9-bx,temperatureBaseline);canvas.print(value);
     int unitX=canvas.getCursorX()+3;
     canvas.drawCircle(unitX+5,65,4,blue);canvas.drawCircle(unitX+5,65,3,blue);
-    canvas.setFont(&FreeSansBold18pt7b);canvas.setTextColor(blue);canvas.setCursor(unitX+14,93);canvas.print("C");canvas.setFont();
-    weatherIcon(266,69,hasWeather?code:2);
-    text(11,104,hasWeather?description(code):"In attesa dei dati online",1,lightTheme?rgb(58,67,86):0xFEA0);
-    metric(8,"UMIDITA",hasWeather?String(humidity,0)+" %":"-- %",lightTheme?rgb(0,104,158):0x07FF);
-    metric(111,"VENTO",hasWeather?String(wind,0)+" km/h":"-- km/h",lightTheme?rgb(137,43,153):0xF9BF);
-    metric(214,"PRESSIONE",hasWeather?String(pressure,0)+" hPa":"-- hPa",lightTheme?rgb(143,84,0):0xFEA0);
+    canvas.setFont(&FreeSansBold18pt7b);canvas.setTextColor(blue);canvas.setCursor(unitX+14,temperatureBaseline);canvas.print("C");canvas.setFont();
+    int iconCode=hasWeather?code:2;
+    weatherIcon(266,iconCode>=95?59:iconCode>=45?66:69,iconCode);
+    String condition=hasWeather?description(code):"In attesa di dati";
+    if(condition=="Parzialmente nuvoloso")condition="Parz. nuvoloso";
+    text(11,92,condition,DATE_SIZE,lightTheme?rgb(35,51,75):0xFEA0);
+    metric(4,92,"UMIDITA",hasWeather?String(humidity,0):"--","%",lightTheme?rgb(0,104,158):0x07FF);
+    metric(99,98,"VENTO",hasWeather?String(wind,0):"--","km/h",lightTheme?rgb(137,43,153):0xF9BF);
+    metric(200,116,"PRESSIONE",hasWeather?String(pressure,0):"--","hPa",lightTheme?rgb(143,84,0):0xFEA0);
   }
   bool stale=hasWeather&&(WiFi.status()!=WL_CONNECTED||lastError.length()||millis()-lastSuccess>PERIOD*2);
-  text(9,158,stale?"DATI VECCHI":lastError.length()?"ERRORE API":WiFi.status()==WL_CONNECTED?"WEB "+WiFi.localIP().toString():"Wi-Fi non connesso",1,stale||lastError.length()?(lightTheme?rgb(159,57,0):0xFD60):blue);
+  if(stale || lastError.length()){
+    text(8,158,stale?"DATI VECCHI":"ERRORE API",1,lightTheme?rgb(159,57,0):0xFD60);
+  }else if(WiFi.status()==WL_CONNECTED){
+    text(8,152,"WEB",1,blue);
+    text(8,161,WiFi.localIP().toString(),1,blue);
+  }else{
+    text(8,158,"Wi-Fi assente",1,blue);
+  }
   const String signature="Nemanja Cvetkovic";
-  text(320-8-signature.length()*6,158,signature,1,ink);
+  text(320-8-int(signature.length())*LETTER_WIDTH,153,signature,DATE_SIZE,ink);
 }
 void draw(const String &message=""){
   static String previous;
