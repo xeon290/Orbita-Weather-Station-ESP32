@@ -2,7 +2,7 @@
 
 **Nemanja Cvetkovic** · [Guida alla configurazione / Setup guide (PDF)](docs/Orbita-Guida.pdf)
 
-Italiano · pagine 1–5 | English · pages 6–10
+Italiano · pagine 1–5 | English · pages 6–10 | Pulsante D19: integrazione IT a pagina 11 / EN addendum on page 12
 
 Firmware per ESP32-WROOM-32 con schermo ST7789 da 170×320 pixel. Nessun sensore aggiuntivo: i dati arrivano da Open-Meteo. Dashboard web e display hanno un tema spaziale con stelle, sfumature viola, accenti ciano, fucsia e oro. Il display include temperatura con font grande e icone per le condizioni meteo.
 
@@ -68,7 +68,7 @@ PlatformIO scarica piattaforma e librerie dichiarate in `platformio.ini`. Il car
 - Tema automatico sul display e sul web: chiaro di giorno, scuro di notte, secondo il campo `is_day` di Open-Meteo per la città selezionata. Non dipende dall'orario o dal fuso del telefono.
 - Sfondi diversi per sereno, parzialmente nuvoloso, nuvoloso, nebbia, pioggia, neve e temporale. Di notte il sereno mostra luna e stelle; il nuvoloso mostra nuvole su cielo scuro. Di giorno i testi diventano scuri per mantenere il contrasto.
 - Sfondi animati: nuvole in movimento, pioggia e neve che cadono, nebbia che scorre, raggi solari e stelle con variazioni di luminosità. Il display aggiorna la grafica fino a 5 volte al secondo con un buffer a fasce da circa 10 KB. Durante le richieste HTTPS sincrone l'animazione può fermarsi per alcuni secondi.
-- Orologio grande `HH:MM` sul display e `HH:MM:SS` sul web, sincronizzato via NTP e corretto con il fuso della città fornito dall'API. Prima di conoscere ora e fuso mostra trattini. Il web mantiene l'orologio in movimento tra un aggiornamento e l'altro e rispetta la preferenza di movimento ridotto per gli sfondi.
+- Orologio grande `HH:MM` sul display e `HH:MM:SS` sul web, con data `GG/MM/AAAA` accanto all'ora. Sono sincronizzati via NTP e corretti con il fuso della città fornito dall'API. Prima di conoscere ora e fuso mostrano trattini. Il web mantiene l'orologio in movimento tra un aggiornamento e l'altro e rispetta la preferenza di movimento ridotto per gli sfondi.
 - Il simbolo °C è più grande e si posiziona subito dopo il valore misurando la larghezza del testo; temperature negative e valori più larghi vengono adattati allo spazio disponibile.
 - Il tema si aggiorna insieme ai dati ogni 10 minuti; senza nuovi dati mantiene l'ultimo tema disponibile e segnala i dati non aggiornati.
 - Temperatura in °C, umidità in %, vento in km/h, pressione al livello del mare in hPa e descrizione meteo.
