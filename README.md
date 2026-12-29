@@ -25,6 +25,26 @@ Dopo la sincronizzazione NTP e la ricezione del fuso orario della città, a ogni
 
 Premi **Test buzzer** nella dashboard per un bip di 500 ms, anche prima di scegliere la città. La pagina conferma l’invio del comando. Per verificare il suono occorre ascoltare la scheda.
 
+## Pulsante di riavvio su D19
+
+Collega un pulsante **normalmente aperto** tra il pin **3V3** della scheda e **D19 (GPIO19)**:
+
+```text
+3V3 -------- [ pulsante N.A. ] -------- D19 / GPIO19
+                                         |
+                                  [10 kohm, opzionale]
+                                         |
+                                        GND
+```
+
+**Usa solo 3,3 V: non collegare 5 V, VIN, 12 V o 24 V a D19.** Il firmware abilita il pull-down interno; la resistenza esterna da 10 kohm verso GND è opzionale e aiuta a mantenere stabile l'ingresso. Se usi un segnale esterno deve essere logico a 3,3 V e condividere GND con la scheda.
+
+Quando premi il pulsante, un livello HIGH stabile per 80 ms provoca un **riavvio software**. Città e credenziali Wi-Fi restano salvate. Il controllo funziona anche durante le richieste HTTPS e la configurazione Wi-Fi. Se il pulsante è tenuto premuto all'accensione o dopo il riavvio, devi prima rilasciarlo: questo evita un ciclo di riavvii.
+
+GPIO19 è libero nella configurazione di questo progetto: il display usa SPI con MISO disabilitato. Non collegare altri dispositivi che pilotino D19 mentre usi il pulsante.
+
+Riferimenti: [GPIO e pull-down ESP32](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/gpio.html), [datasheet ESP32](https://documentation.espressif.com/esp32_datasheet_en.pdf).
+
 ## Cambiare rete dal web server
 
 Premi **Scegli o cambia rete Wi-Fi** nella dashboard. La pagina meteo viene sospesa per aprire il portale di configurazione. Collegati di nuovo a **Orbita-Setup** e apri **http://192.168.4.1** per scegliere una rete e la password. Torna poi sulla rete scelta e usa il nuovo indirizzo mostrato sul display.

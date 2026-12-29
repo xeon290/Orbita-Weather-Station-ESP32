@@ -13,6 +13,7 @@
 #include <Fonts/FreeSansBold18pt7b.h>
 #include <time.h>
 #include "buzzer.h"
+#include "reset_button.h"
 #include "root_ca.h"
 #include "web_ui.h"
 
@@ -274,6 +275,7 @@ void portal(){
 }
 void setup(){
   Serial.begin(115200);pinMode(0,INPUT_PULLUP);pinMode(32,OUTPUT);digitalWrite(32,HIGH);
+  if(!reset_button::begin())Serial.println("Errore: pulsante D19 non disponibile");
   buzzer::begin();
   SPI.begin(18,-1,23,15);lcd.init(170,320);lcd.setRotation(1);canvas.setTextWrap(false);
   prefs.begin("orbita",false);city=prefs.getString("city","");latitude=prefs.getDouble("lat",0);longitude=prefs.getDouble("lon",0);hasCity=city.length()>0;
